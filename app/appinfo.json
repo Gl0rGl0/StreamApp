@@ -1,14 +1,16 @@
 {
   "id": "com.streamapp.webos",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "vendor": "StreamApp",
   "type": "web",
   "main": "index.html",
   "title": "StreamApp",
   "icon": "icon.png",
   "largeIcon": "largeIcon.png",
-  "bgColor": "#111116",
+  "bgColor": "#050507",
   "iconColor": "#111116",
+  "splashBackground": "splash.png",
+  "spinnerOnLaunch": false,
   "disableBackHistoryAPI": true,
   "requiredACG": []
 }

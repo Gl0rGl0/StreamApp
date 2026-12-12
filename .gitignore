@@ -3,3 +3,4 @@ service/.env
 *.ipk
 node_modules/
 .DS_Store
+build/

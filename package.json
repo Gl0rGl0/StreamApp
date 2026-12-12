@@ -1,10 +1,10 @@
 {
   "name": "streamapp-webos-workspace",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "private": true,
   "scripts": {
     "dev": "node dev-server.js",
-    "build": "ares-package ./app ./service -o .",
-    "deploy": "ares-package ./app ./service -o . && ares-install -d lgtv com.streamapp.webos_1.1.0_all.ipk && ares-launch -d lgtv com.streamapp.webos"
+    "build": "ares-package ./app ./service -o ./build",
+    "deploy": "npm run build && node -e \"const {execSync}=require('child_process'); const {id,version}=require('./app/appinfo.json'); execSync(`ares-install -d lgtv ./build/${id}_${version}_all.ipk && ares-launch -d lgtv ${id}`, {stdio:'inherit'});\""
   }
 }

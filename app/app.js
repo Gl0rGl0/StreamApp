@@ -2225,9 +2225,16 @@
     renderHomeSkeleton();
 
     if (window.location.search.indexOf('skeleton=1') !== -1) {
+      var introEl = document.getElementById('intro-overlay');
+      if (introEl) introEl.classList.add('hidden');
       showLoading();
       return;
     }
+
+    var introPromise =
+      window.StreamAppIntro && typeof window.StreamAppIntro.play === 'function'
+        ? window.StreamAppIntro.play()
+        : Promise.resolve();
 
     if (state.baseUrl) {
       var homePromise = loadHome();
@@ -2236,18 +2243,17 @@
           return loadHome();
         }
       });
-      Promise.all([homePromise, domainPromise]).then(function () {
+      Promise.all([homePromise, domainPromise, introPromise]).then(function () {
         checkDevModeReminder();
       });
     } else {
       showLoading();
-      checkAndSyncDomain(true)
-        .then(function () {
-          return loadHome();
-        })
-        .then(function () {
-          checkDevModeReminder();
-        });
+      var initialLoad = checkAndSyncDomain(true).then(function () {
+        return loadHome();
+      });
+      Promise.all([initialLoad, introPromise]).then(function () {
+        checkDevModeReminder();
+      });
     }
   }
 
