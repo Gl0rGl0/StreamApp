@@ -1,0 +1,7 @@
+{
+  "name": "com.streamapp.webos.service",
+  "version": "1.0.0",
+  "description": "StreamApp backend service for scraping and stream resolution",
+  "main": "index.js",
+  "license": "MIT"
+}

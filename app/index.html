@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1920, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>StreamApp</title>
+  <link rel="stylesheet" href="styles.css" />
+  <script src="lib/webOSTV.js"></script>
+  <script src="lib/hls.min.js"></script>
+</head>
+<body>
+  <div id="app">
+    <!-- Top Navigation Bar -->
+    <header id="topbar">
+      <div class="brand">
+        <span class="brand-dot"></span>
+        <span class="brand-name">StreamApp</span>
+      </div>
+      <nav class="nav-tabs" aria-label="Navigazione principale">
+        <button id="nav-home" class="nav-tab focusable active" data-nav="home">Home</button>
+        <button id="nav-tv" class="nav-tab focusable" data-nav="tv">Serie TV</button>
+        <button id="nav-movies" class="nav-tab focusable" data-nav="movies">Film</button>
+      </nav>
+      <div class="topbar-actions">
+        <button id="nav-search" class="nav-tab nav-icon-btn focusable" data-nav="search" aria-label="Cerca" title="Cerca">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+        </button>
+        <button id="nav-settings" class="nav-tab nav-icon-btn focusable" data-nav="settings" aria-label="Impostazioni" title="Impostazioni">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Content Views -->
+    <main id="main-content">
+      <!-- HOME VIEW -->
+      <section id="view-home" class="view active">
+        <div id="home-hero" class="hero-billboard hidden"></div>
+        <div id="home-sliders" class="sliders-container"></div>
+      </section>
+
+      <!-- CATALOG VIEW (Serie TV / Film + Generi) -->
+      <section id="view-catalog" class="view">
+        <div class="catalog-header">
+          <div class="catalog-header-left">
+            <h1 id="catalog-title" class="catalog-title">Serie TV</h1>
+            <div class="genre-dropdown-wrap">
+              <button id="catalog-genre-toggle" class="btn-secondary focusable">Generi ▾</button>
+              <div id="catalog-genre-menu" class="genre-menu hidden"></div>
+            </div>
+            <button id="catalog-genre-clear" class="btn-secondary focusable hidden">Mostra suggeriti</button>
+          </div>
+        </div>
+        <div id="catalog-hero" class="hero-billboard hidden"></div>
+        <div id="catalog-status" class="section-subtitle hidden"></div>
+        <div id="catalog-sliders" class="sliders-container"></div>
+        <div id="catalog-grid" class="poster-grid hidden"></div>
+      </section>
+
+      <!-- SEARCH VIEW -->
+      <section id="view-search" class="view">
+        <div class="search-bar">
+          <input
+            id="search-input"
+            class="tv-input focusable"
+            type="text"
+            placeholder="Cerca film, serie TV o anime..."
+            autocomplete="off"
+          />
+          <button id="search-submit" class="btn-primary focusable">Cerca</button>
+        </div>
+        <div id="search-status" class="section-subtitle"></div>
+        <div id="search-grid" class="poster-grid"></div>
+      </section>
+
+      <!-- DETAIL VIEW -->
+      <section id="view-detail" class="view">
+        <div id="detail-backdrop" class="detail-backdrop"></div>
+        <div class="detail-content">
+          <div class="detail-top-actions">
+            <button id="detail-back" class="btn-secondary focusable">← Indietro</button>
+          </div>
+          <div class="detail-hero">
+            <div class="detail-poster-wrap">
+              <img id="detail-poster" class="detail-poster" alt="" />
+              <div id="detail-poster-fallback" class="poster-fallback hidden"></div>
+            </div>
+            <div class="detail-meta">
+              <h1 id="detail-title" class="detail-title"></h1>
+              <div id="detail-badges" class="detail-badges"></div>
+              <p id="detail-plot" class="detail-plot"></p>
+              <div id="detail-movie-actions" class="detail-actions hidden">
+                <button id="detail-play-movie" class="btn-primary btn-large focusable">▶ Riproduci</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="detail-series-section" class="detail-series hidden">
+            <div class="seasons-header">Stagioni</div>
+            <div id="detail-seasons" class="seasons-row"></div>
+            <div class="episodes-header">Episodi</div>
+            <div id="detail-episodes" class="episodes-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SETTINGS VIEW -->
+      <section id="view-settings" class="view">
+        <div class="settings-card">
+          <div class="settings-header">
+            <h1 class="settings-title">Impostazioni</h1>
+            <div id="domain-pill" class="domain-pill">Non configurato</div>
+          </div>
+          <div class="settings-group">
+            <label for="settings-domain" class="settings-label">Dominio sito di streaming</label>
+            <p class="settings-hint">
+              Aggiorna questo indirizzo se il dominio cambia. L'app usa sempre l'adattatore locale sulla TV.
+            </p>
+            <div class="settings-row">
+              <input
+                id="settings-domain"
+                class="tv-input focusable"
+                type="text"
+                placeholder="https://esempio-dominio.tld"
+                autocomplete="off"
+              />
+              <button id="settings-save" class="btn-primary focusable">Salva dominio</button>
+              <button id="settings-test" class="btn-secondary focusable">Testa connessione</button>
+              <button id="settings-auto-domain" class="btn-secondary focusable">Aggiorna auto</button>
+            </div>
+            <div id="settings-status" class="settings-status"></div>
+          </div>
+
+          <div class="settings-group">
+            <label class="settings-label">Promemoria Developer Mode (999 ore)</label>
+            <p id="settings-reminder-info" class="settings-hint">Prossimo promemoria: --</p>
+            <div class="settings-row">
+              <button id="settings-test-reminder" class="btn-secondary focusable">Mostra promemoria</button>
+            </div>
+          </div>
+
+          <div class="settings-group">
+            <div class="logs-header">
+              <span class="settings-label">Log di sistema (Servizio TV)</span>
+              <button id="settings-refresh-logs" class="btn-secondary focusable">Aggiorna log</button>
+            </div>
+            <pre id="settings-logs" class="logs-box">Premi "Aggiorna log" per leggere i log recenti del servizio.</pre>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- PLAYER VIEW -->
+    <section id="view-player" class="player-view hidden">
+      <video id="video-el" playsinline></video>
+
+      <div id="player-loading" class="player-loading hidden">
+        <div class="spinner"></div>
+        <div class="loading-text">Avvio riproduzione in corso...</div>
+      </div>
+
+      <div id="player-osd" class="player-osd">
+        <div class="osd-top">
+          <button id="osd-back" class="btn-secondary focusable">← Indietro</button>
+          <div class="osd-titles">
+            <div id="osd-title" class="osd-title"></div>
+            <div id="osd-subtitle" class="osd-subtitle"></div>
+          </div>
+        </div>
+
+        <div class="osd-bottom">
+          <div class="osd-progress-wrap">
+            <span id="osd-time-current" class="osd-time">00:00</span>
+            <div id="osd-progress-track" class="osd-progress-track">
+              <div id="osd-progress-fill" class="osd-progress-fill"></div>
+            </div>
+            <span id="osd-time-duration" class="osd-time">00:00</span>
+          </div>
+          <div class="osd-controls">
+            <button id="osd-rw" class="btn-osd focusable">⏪ -10s</button>
+            <button id="osd-play" class="btn-primary btn-osd focusable">⏸ Pausa</button>
+            <button id="osd-ff" class="btn-osd focusable">+10s ⏩</button>
+            <button id="osd-audio" class="btn-osd focusable">Audio: Default</button>
+            <button id="osd-subs" class="btn-osd focusable">Sottotitoli: Off</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- GLOBAL LOADING OVERLAY -->
+    <div id="loading-overlay" class="overlay hidden">
+      <div class="spinner"></div>
+      <div id="loading-message" class="loading-text">Caricamento...</div>
+    </div>
+
+    <!-- GLOBAL ERROR OVERLAY -->
+    <div id="error-overlay" class="overlay hidden">
+      <div class="error-dialog">
+        <h2 id="error-title" class="error-title">Impossibile caricare i contenuti</h2>
+        <p id="error-message" class="error-message"></p>
+        <div class="error-actions">
+          <button id="error-retry" class="btn-primary focusable">Riprova</button>
+          <button id="error-settings" class="btn-secondary focusable">Impostazioni</button>
+          <button id="error-close" class="btn-secondary focusable">Indietro</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- DEVELOPER MODE REMINDER OVERLAY -->
+    <div id="devmode-overlay" class="overlay hidden">
+      <div class="error-dialog">
+        <h2 class="error-title">Promemoria Developer Mode</h2>
+        <p class="error-message">
+          È passato un mese: ricorda di aprire l'app Developer Mode sulla TV e premere Extend per rinnovare le 999 ore, altrimenti la TV rimuoverà StreamApp.
+        </p>
+        <div class="error-actions">
+          <button id="devmode-done" class="btn-primary focusable">Fatto (+30 giorni)</button>
+          <button id="devmode-later" class="btn-secondary focusable">Lo faccio dopo</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- TOAST -->
+    <div id="toast" class="toast hidden"></div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

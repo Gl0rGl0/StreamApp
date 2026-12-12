@@ -1,0 +1,10 @@
+{
+  "id": "com.streamapp.webos.service",
+  "description": "StreamApp Backend Service",
+  "services": [
+    {
+      "name": "com.streamapp.webos.service",
+      "description": "StreamApp scraping and stream resolution service"
+    }
+  ]
+}
