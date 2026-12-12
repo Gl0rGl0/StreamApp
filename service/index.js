@@ -8,6 +8,20 @@ var service = new Service(pkgInfo.name);
 var MAX_LOGS = 100;
 var logBuffer = [];
 
+function extend(target) {
+  var out = target || {};
+  for (var i = 1; i < arguments.length; i++) {
+    var src = arguments[i];
+    if (!src) continue;
+    var keys = Object.keys(src);
+    for (var j = 0; j < keys.length; j++) {
+      var k = keys[j];
+      out[k] = src[k];
+    }
+  }
+  return out;
+}
+
 function addLog(level, msg) {
   var entry = {
     ts: new Date().toISOString(),
@@ -45,7 +59,7 @@ service.register('health', function (message) {
     .health(baseUrl)
     .then(function (data) {
       addLog('INFO', 'health ok (' + data.latencyMs + 'ms, sliders=' + data.slidersCount + ')');
-      message.respond(Object.assign({ returnValue: true }, data));
+      message.respond(extend({ returnValue: true }, data));
     })
     .catch(function (err) {
       respondError(message, 'HEALTH_FAILED', err);
@@ -60,7 +74,7 @@ service.register('getHome', function (message) {
     .getHome(baseUrl)
     .then(function (data) {
       addLog('INFO', 'getHome ok (sliders=' + data.sliders.length + ')');
-      message.respond(Object.assign({ returnValue: true }, data));
+      message.respond(extend({ returnValue: true }, data));
     })
     .catch(function (err) {
       respondError(message, 'HOME_FAILED', err);
@@ -76,7 +90,7 @@ service.register('search', function (message) {
     .search(baseUrl, query)
     .then(function (data) {
       addLog('INFO', 'search ok (risultati=' + data.titles.length + ')');
-      message.respond(Object.assign({ returnValue: true }, data));
+      message.respond(extend({ returnValue: true }, data));
     })
     .catch(function (err) {
       respondError(message, 'SEARCH_FAILED', err);
@@ -97,7 +111,7 @@ service.register('getTitle', function (message) {
     .getTitle(baseUrl, id, slug, season)
     .then(function (data) {
       addLog('INFO', 'getTitle ok (' + data.title.name + ')');
-      message.respond(Object.assign({ returnValue: true }, data));
+      message.respond(extend({ returnValue: true }, data));
     })
     .catch(function (err) {
       respondError(message, 'TITLE_FAILED', err);
@@ -117,7 +131,7 @@ service.register('resolveStream', function (message) {
     .resolveStream(baseUrl, titleId, episodeId)
     .then(function (data) {
       addLog('INFO', 'resolveStream ok (canPlayFHD=' + data.canPlayFHD + ')');
-      message.respond(Object.assign({ returnValue: true }, data));
+      message.respond(extend({ returnValue: true }, data));
     })
     .catch(function (err) {
       respondError(message, 'STREAM_FAILED', err);
@@ -133,7 +147,7 @@ service.register('getSection', function (message) {
     .getSection(baseUrl, section)
     .then(function (data) {
       addLog('INFO', 'getSection ok (' + section + ', generi=' + data.genres.length + ')');
-      message.respond(Object.assign({ returnValue: true }, data));
+      message.respond(extend({ returnValue: true }, data));
     })
     .catch(function (err) {
       respondError(message, 'SECTION_FAILED', err);
@@ -153,7 +167,7 @@ service.register('browseGenre', function (message) {
     .browseGenre(baseUrl, type, genre)
     .then(function (data) {
       addLog('INFO', 'browseGenre ok (risultati=' + data.titles.length + ')');
-      message.respond(Object.assign({ returnValue: true }, data));
+      message.respond(extend({ returnValue: true }, data));
     })
     .catch(function (err) {
       respondError(message, 'GENRE_FAILED', err);
@@ -170,7 +184,7 @@ service.register('getPreview', function (message) {
   adapter
     .getPreview(baseUrl, id)
     .then(function (data) {
-      message.respond(Object.assign({ returnValue: true }, data));
+      message.respond(extend({ returnValue: true }, data));
     })
     .catch(function (err) {
       respondError(message, 'PREVIEW_FAILED', err);
@@ -185,7 +199,7 @@ service.register('resolveDomain', function (message) {
     .resolveDomain(sourceUrl)
     .then(function (data) {
       addLog('INFO', 'resolveDomain ok -> ' + data.url);
-      message.respond(Object.assign({ returnValue: true }, data));
+      message.respond(extend({ returnValue: true }, data));
     })
     .catch(function (err) {
       respondError(message, 'DOMAIN_RESOLVE_FAILED', err);

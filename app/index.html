@@ -12,10 +12,7 @@
   <div id="app">
     <!-- Top Navigation Bar -->
     <header id="topbar">
-      <div class="brand">
-        <span class="brand-dot"></span>
-        <span class="brand-name">StreamApp</span>
-      </div>
+      <div class="topbar-spacer" aria-hidden="true"></div>
       <nav class="nav-tabs" aria-label="Navigazione principale">
         <button id="nav-home" class="nav-tab focusable active" data-nav="home">Home</button>
         <button id="nav-tv" class="nav-tab focusable" data-nav="tv">Serie TV</button>
@@ -23,13 +20,13 @@
       </nav>
       <div class="topbar-actions">
         <button id="nav-search" class="nav-tab nav-icon-btn focusable" data-nav="search" aria-label="Cerca" title="Cerca">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <circle cx="11" cy="11" r="8"></circle>
             <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
           </svg>
         </button>
         <button id="nav-settings" class="nav-tab nav-icon-btn focusable" data-nav="settings" aria-label="Impostazioni" title="Impostazioni">
-          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <circle cx="12" cy="12" r="3"></circle>
             <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
           </svg>
@@ -51,7 +48,12 @@
           <div class="catalog-header-left">
             <h1 id="catalog-title" class="catalog-title">Serie TV</h1>
             <div class="genre-dropdown-wrap">
-              <button id="catalog-genre-toggle" class="btn-secondary focusable">Generi ▾</button>
+              <button id="catalog-genre-toggle" class="btn-secondary btn-inline-icon focusable">
+                <span id="catalog-genre-label">Generi</span>
+                <svg class="chevron-svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="6 9 12 15 18 9"></polyline>
+                </svg>
+              </button>
               <div id="catalog-genre-menu" class="genre-menu hidden"></div>
             </div>
             <button id="catalog-genre-clear" class="btn-secondary focusable hidden">Mostra suggeriti</button>
@@ -84,7 +86,13 @@
         <div id="detail-backdrop" class="detail-backdrop"></div>
         <div class="detail-content">
           <div class="detail-top-actions">
-            <button id="detail-back" class="btn-secondary focusable">← Indietro</button>
+            <button id="detail-back" class="btn-secondary btn-inline-icon focusable">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="19" y1="12" x2="5" y2="12"></line>
+                <polyline points="12 19 5 12 12 5"></polyline>
+              </svg>
+              <span>Indietro</span>
+            </button>
           </div>
           <div class="detail-hero">
             <div class="detail-poster-wrap">
@@ -96,7 +104,12 @@
               <div id="detail-badges" class="detail-badges"></div>
               <p id="detail-plot" class="detail-plot"></p>
               <div id="detail-movie-actions" class="detail-actions hidden">
-                <button id="detail-play-movie" class="btn-primary btn-large focusable">▶ Riproduci</button>
+                <button id="detail-play-movie" class="btn-primary btn-large btn-inline-icon focusable">
+                  <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <polygon points="6 3 20 12 6 21 6 3"></polygon>
+                  </svg>
+                  <span>Riproduci</span>
+                </button>
               </div>
             </div>
           </div>
@@ -162,41 +175,85 @@
 
       <div id="player-loading" class="player-loading hidden">
         <div class="spinner"></div>
-        <div class="loading-text">Avvio riproduzione in corso...</div>
       </div>
 
       <div id="player-osd" class="player-osd">
         <div class="osd-top">
-          <button id="osd-back" class="btn-secondary focusable">← Indietro</button>
-          <div class="osd-titles">
-            <div id="osd-title" class="osd-title"></div>
-            <div id="osd-subtitle" class="osd-subtitle"></div>
-          </div>
+          <button id="osd-back" class="btn-glass-circle focusable" aria-label="Indietro" title="Indietro">
+            <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="19" y1="12" x2="5" y2="12"></line>
+              <polyline points="12 19 5 12 12 5"></polyline>
+            </svg>
+          </button>
         </div>
 
-        <div class="osd-bottom">
+        <div class="osd-glass-dock">
           <div class="osd-progress-wrap">
             <span id="osd-time-current" class="osd-time">00:00</span>
-            <div id="osd-progress-track" class="osd-progress-track">
-              <div id="osd-progress-fill" class="osd-progress-fill"></div>
+            <div id="osd-progress-track" class="osd-progress-track focusable" tabindex="0" role="slider" aria-label="Avanzamento video">
+              <div id="osd-scrub-tooltip" class="osd-scrub-tooltip hidden">00:00</div>
+              <div class="osd-progress-rail">
+                <div id="osd-progress-fill" class="osd-progress-fill"></div>
+                <div id="osd-progress-thumb" class="osd-progress-thumb"></div>
+              </div>
             </div>
-            <span id="osd-time-duration" class="osd-time">00:00</span>
+            <span id="osd-time-duration" class="osd-time osd-time-right">00:00</span>
           </div>
-          <div class="osd-controls">
-            <button id="osd-rw" class="btn-osd focusable">⏪ -10s</button>
-            <button id="osd-play" class="btn-primary btn-osd focusable">⏸ Pausa</button>
-            <button id="osd-ff" class="btn-osd focusable">+10s ⏩</button>
-            <button id="osd-audio" class="btn-osd focusable">Audio: Default</button>
-            <button id="osd-subs" class="btn-osd focusable">Sottotitoli: Off</button>
+
+          <div class="osd-bottom-bar">
+            <div class="osd-titles">
+              <div id="osd-title" class="osd-title"></div>
+              <div id="osd-subtitle" class="osd-subtitle"></div>
+            </div>
+
+            <div class="osd-transport">
+              <button id="osd-rw" class="btn-glass-circle focusable" aria-label="Indietro 10 secondi" title="-10s">
+                <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path>
+                  <path d="M3 3v5h5"></path>
+                  <text x="12" y="15.5" text-anchor="middle" fill="currentColor" stroke="none" font-size="8.2" font-weight="800" font-family="Arial, sans-serif">10</text>
+                </svg>
+              </button>
+              <button id="osd-play" class="btn-glass-circle btn-glass-play focusable" aria-label="Play o Pausa" title="Play / Pausa">
+                <svg id="osd-play-icon" width="34" height="34" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <rect x="6" y="4" width="4" height="16" rx="1"></rect>
+                  <rect x="14" y="4" width="4" height="16" rx="1"></rect>
+                </svg>
+              </button>
+              <button id="osd-ff" class="btn-glass-circle focusable" aria-label="Avanti 10 secondi" title="+10s">
+                <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M21 12a9 9 0 1 1-3-6.7L21 8"></path>
+                  <path d="M21 3v5h-5"></path>
+                  <text x="12" y="15.5" text-anchor="middle" fill="currentColor" stroke="none" font-size="8.2" font-weight="800" font-family="Arial, sans-serif">10</text>
+                </svg>
+              </button>
+            </div>
+
+            <div class="osd-extras">
+              <div id="osd-track-menu" class="osd-track-menu hidden"></div>
+              <button id="osd-audio" class="btn-glass-circle focusable" aria-label="Lingua audio" title="Audio">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                  <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                  <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+                </svg>
+              </button>
+              <button id="osd-subs" class="btn-glass-circle btn-glass-cc focusable" aria-label="Sottotitoli" title="Sottotitoli (CC)">
+                <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="2" y="4" width="20" height="16" rx="3"></rect>
+                  <path d="M10 10a2 2 0 1 0 0 4"></path>
+                  <path d="M17 10a2 2 0 1 0 0 4"></path>
+                </svg>
+              </button>
+            </div>
           </div>
         </div>
       </div>
     </section>
 
     <!-- GLOBAL LOADING OVERLAY -->
-    <div id="loading-overlay" class="overlay hidden">
+    <div id="loading-overlay" class="overlay overlay-soft hidden">
       <div class="spinner"></div>
-      <div id="loading-message" class="loading-text">Caricamento...</div>
     </div>
 
     <!-- GLOBAL ERROR OVERLAY -->

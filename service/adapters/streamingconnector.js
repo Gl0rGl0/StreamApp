@@ -1,29 +1,49 @@
 'use strict';
 
-const fs = require('fs');
-const path = require('path');
-const http = require('http');
-const https = require('https');
-const urlModule = require('url');
-const zlib = require('zlib');
+var fs = require('fs');
+var path = require('path');
+var http = require('http');
+var https = require('https');
+var urlModule = require('url');
+var zlib = require('zlib');
+
+function extend(target) {
+  var out = target || {};
+  for (var i = 1; i < arguments.length; i++) {
+    var src = arguments[i];
+    if (!src) continue;
+    var keys = Object.keys(src);
+    for (var j = 0; j < keys.length; j++) {
+      var k = keys[j];
+      out[k] = src[k];
+    }
+  }
+  return out;
+}
+
+function strEndsWith(str, suffix) {
+  if (!suffix) return true;
+  if (!str || str.length < suffix.length) return false;
+  return str.slice(str.length - suffix.length) === suffix;
+}
 
 function loadEnvFiles() {
-  const candidates = [
+  var candidates = [
     path.join(__dirname, '..', '.env'),
     path.join(__dirname, '..', '..', '.env')
   ];
-  for (let i = 0; i < candidates.length; i++) {
-    const envPath = candidates[i];
+  for (var i = 0; i < candidates.length; i++) {
+    var envPath = candidates[i];
     if (!fs.existsSync(envPath)) continue;
     try {
-      const lines = fs.readFileSync(envPath, 'utf8').split(/\r?\n/);
-      for (let j = 0; j < lines.length; j++) {
-        const line = lines[j].trim();
+      var lines = fs.readFileSync(envPath, 'utf8').split(/\r?\n/);
+      for (var j = 0; j < lines.length; j++) {
+        var line = lines[j].trim();
         if (!line || line.charAt(0) === '#') continue;
-        const eqIdx = line.indexOf('=');
+        var eqIdx = line.indexOf('=');
         if (eqIdx <= 0) continue;
-        const key = line.slice(0, eqIdx).trim();
-        let val = line.slice(eqIdx + 1).trim();
+        var key = line.slice(0, eqIdx).trim();
+        var val = line.slice(eqIdx + 1).trim();
         if (
           (val.charAt(0) === '"' && val.charAt(val.length - 1) === '"') ||
           (val.charAt(0) === "'" && val.charAt(val.length - 1) === "'")
@@ -41,15 +61,15 @@ function loadEnvFiles() {
 
 loadEnvFiles();
 
-const DEFAULT_BASE_URL = (process.env.STREAM_BASE_URL || '').trim();
-const DOMAIN_SOURCE_URL = (process.env.DOMAIN_SOURCE_URL || '').trim();
-const USER_AGENT =
+var DEFAULT_BASE_URL = (process.env.STREAM_BASE_URL || '').trim();
+var DOMAIN_SOURCE_URL = (process.env.DOMAIN_SOURCE_URL || '').trim();
+var USER_AGENT =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36';
-const REQUEST_TIMEOUT_MS = 15000;
-const MAX_REDIRECTS = 5;
+var REQUEST_TIMEOUT_MS = 15000;
+var MAX_REDIRECTS = 5;
 
 function normalizeBaseUrl(input) {
-  let raw = (input || DEFAULT_BASE_URL || '').toString().trim();
+  var raw = (input || DEFAULT_BASE_URL || '').toString().trim();
   if (!raw) {
     throw new Error('Dominio non configurato. Imposta STREAM_BASE_URL in service/.env oppure nelle Impostazioni.');
   }
@@ -82,22 +102,36 @@ function decodeHtmlEntities(str) {
 }
 
 function httpGet(targetUrl, extraHeaders, redirectCount, method) {
-  const redirects = typeof redirectCount === 'number' ? redirectCount : 0;
-  const httpMethod = method || 'GET';
+  var redirects = typeof redirectCount === 'number' ? redirectCount : 0;
+  var httpMethod = method || 'GET';
   return new Promise(function (resolve, reject) {
-    let parsed;
+    var settled = false;
+    function doneResolve(val) {
+      if (!settled) {
+        settled = true;
+        resolve(val);
+      }
+    }
+    function doneReject(err) {
+      if (!settled) {
+        settled = true;
+        reject(err);
+      }
+    }
+
+    var parsed;
     try {
       parsed = urlModule.parse(targetUrl);
     } catch (e) {
-      return reject(new Error('URL non valido: ' + targetUrl));
+      return doneReject(new Error('URL non valido: ' + targetUrl));
     }
 
     if (!parsed.protocol || !parsed.hostname) {
-      return reject(new Error('URL incompleto: ' + targetUrl));
+      return doneReject(new Error('URL incompleto: ' + targetUrl));
     }
 
-    const lib = parsed.protocol === 'http:' ? http : https;
-    const headers = Object.assign(
+    var lib = parsed.protocol === 'http:' ? http : https;
+    var headers = extend(
       {
         'User-Agent': USER_AGENT,
         'Accept': 'text/html,application/xhtml+xml,application/json;q=0.9,*/*;q=0.8',
@@ -108,7 +142,7 @@ function httpGet(targetUrl, extraHeaders, redirectCount, method) {
       extraHeaders || {}
     );
 
-    const options = {
+    var options = {
       protocol: parsed.protocol,
       hostname: parsed.hostname,
       port: parsed.port || undefined,
@@ -117,35 +151,39 @@ function httpGet(targetUrl, extraHeaders, redirectCount, method) {
       headers: headers
     };
 
-    const req = lib.request(options, function (res) {
-      const status = res.statusCode || 0;
+    if (parsed.protocol === 'https:') {
+      options.rejectUnauthorized = false;
+    }
+
+    var req = lib.request(options, function (res) {
+      var status = res.statusCode || 0;
       if (status >= 300 && status < 400 && res.headers && res.headers.location) {
-        res.resume();
+        if (typeof res.resume === 'function') res.resume();
         if (redirects >= MAX_REDIRECTS) {
-          return reject(new Error('Troppi redirect HTTP (' + status + ')'));
+          return doneReject(new Error('Troppi redirect HTTP (' + status + ')'));
         }
-        const nextUrl = urlModule.resolve(targetUrl, res.headers.location);
-        return httpGet(nextUrl, extraHeaders, redirects + 1, httpMethod).then(resolve, reject);
+        var nextUrl = urlModule.resolve(targetUrl, res.headers.location);
+        return httpGet(nextUrl, extraHeaders, redirects + 1, httpMethod).then(doneResolve, doneReject);
       }
 
-      const chunks = [];
+      var chunks = [];
       res.on('data', function (chunk) {
         chunks.push(chunk);
       });
 
       res.on('end', function () {
-        const rawBuf = Buffer.concat(chunks);
-        const encoding = ((res.headers && res.headers['content-encoding']) || '').toLowerCase();
+        var rawBuf = Buffer.concat(chunks);
+        var encoding = ((res.headers && res.headers['content-encoding']) || '').toLowerCase();
 
         function finishWithBuffer(err, decodedBuf) {
           if (err) {
-            return reject(new Error('Errore decompressione risposta: ' + err.message));
+            return doneReject(new Error('Errore decompressione risposta: ' + err.message));
           }
-          const body = decodedBuf.toString('utf8');
+          var body = decodedBuf.toString('utf8');
           if (status < 200 || status >= 300) {
-            return reject(new Error('HTTP ' + status + ' su ' + targetUrl));
+            return doneReject(new Error('HTTP ' + status + ' su ' + targetUrl));
           }
-          resolve({
+          doneResolve({
             status: status,
             url: targetUrl,
             headers: res.headers,
@@ -164,11 +202,16 @@ function httpGet(targetUrl, extraHeaders, redirectCount, method) {
     });
 
     req.setTimeout(REQUEST_TIMEOUT_MS, function () {
-      req.destroy(new Error('Timeout connessione verso ' + parsed.hostname));
+      if (typeof req.abort === 'function') {
+        req.abort();
+      } else if (typeof req.destroy === 'function') {
+        req.destroy();
+      }
+      doneReject(new Error('Timeout connessione verso ' + parsed.hostname));
     });
 
     req.on('error', function (err) {
-      reject(err);
+      doneReject(err);
     });
 
     req.end();
@@ -182,7 +225,7 @@ function extractDataPage(html) {
   if (/cf-turnstile|challenge-platform|<title>Just a moment/i.test(html)) {
     throw new Error('Il sito richiede una verifica Cloudflare anti-bot');
   }
-  const match = html.match(/data-page="([^"]+)"/);
+  var match = html.match(/data-page="([^"]+)"/);
   if (!match) {
     throw new Error('Struttura pagina non riconosciuta (data-page assente)');
   }
@@ -197,17 +240,17 @@ function pickImageUrl(cdnUrl, images, preferredTypes) {
   if (!cdnUrl || !Array.isArray(images) || images.length === 0) {
     return '';
   }
-  const base = cdnUrl.replace(/\/+$/, '');
-  for (let i = 0; i < preferredTypes.length; i++) {
-    const targetType = preferredTypes[i];
-    for (let j = 0; j < images.length; j++) {
-      const img = images[j];
+  var base = cdnUrl.replace(/\/+$/, '');
+  for (var i = 0; i < preferredTypes.length; i++) {
+    var targetType = preferredTypes[i];
+    for (var j = 0; j < images.length; j++) {
+      var img = images[j];
       if (img && img.type === targetType && img.filename) {
         return base + '/images/' + img.filename;
       }
     }
   }
-  const first = images[0];
+  var first = images[0];
   if (first && first.filename) {
     return base + '/images/' + first.filename;
   }
@@ -218,9 +261,9 @@ function pickExactImageUrl(cdnUrl, images, targetType) {
   if (!cdnUrl || !Array.isArray(images) || images.length === 0) {
     return '';
   }
-  const base = cdnUrl.replace(/\/+$/, '');
-  for (let i = 0; i < images.length; i++) {
-    const img = images[i];
+  var base = cdnUrl.replace(/\/+$/, '');
+  for (var i = 0; i < images.length; i++) {
+    var img = images[i];
     if (img && img.type === targetType && img.filename) {
       return base + '/images/' + img.filename;
     }
@@ -229,8 +272,8 @@ function pickExactImageUrl(cdnUrl, images, targetType) {
 }
 
 function mapTitleSummary(cdnUrl, raw) {
-  const dateStr = raw.release_date || raw.last_air_date || '';
-  const yearMatch = String(dateStr).match(/^(\d{4})/);
+  var dateStr = raw.release_date || raw.last_air_date || '';
+  var yearMatch = String(dateStr).match(/^(\d{4})/);
   return {
     id: raw.id,
     slug: raw.slug || '',
@@ -248,10 +291,10 @@ function mapTitleSummary(cdnUrl, raw) {
 }
 
 function mapSliders(cdnUrl, rawSliders) {
-  const list = Array.isArray(rawSliders) ? rawSliders : [];
+  var list = Array.isArray(rawSliders) ? rawSliders : [];
   return list
     .map(function (slider) {
-      const rawTitles = Array.isArray(slider.titles) ? slider.titles : [];
+      var rawTitles = Array.isArray(slider.titles) ? slider.titles : [];
       return {
         name: slider.name || '',
         label: decodeHtmlEntities(slider.label || slider.name || ''),
@@ -266,11 +309,16 @@ function mapSliders(cdnUrl, rawSliders) {
 }
 
 function getHome(baseUrl) {
-  const base = normalizeBaseUrl(baseUrl);
+  var base;
+  try {
+    base = normalizeBaseUrl(baseUrl);
+  } catch (e) {
+    return Promise.reject(e);
+  }
   return httpGet(base + '/it').then(function (res) {
-    const dp = extractDataPage(res.body);
-    const props = (dp && dp.props) || {};
-    const cdnUrl = props.cdn_url || '';
+    var dp = extractDataPage(res.body);
+    var props = (dp && dp.props) || {};
+    var cdnUrl = props.cdn_url || '';
     return {
       baseUrl: base,
       cdnUrl: cdnUrl,
@@ -280,15 +328,20 @@ function getHome(baseUrl) {
 }
 
 function getSection(baseUrl, section) {
-  const base = normalizeBaseUrl(baseUrl);
-  const sec = section === 'tv' ? 'tv' : 'movie';
-  const reqPath = sec === 'tv' ? '/it/tv-shows' : '/it/movies';
+  var base;
+  try {
+    base = normalizeBaseUrl(baseUrl);
+  } catch (e) {
+    return Promise.reject(e);
+  }
+  var sec = section === 'tv' ? 'tv' : 'movie';
+  var reqPath = sec === 'tv' ? '/it/tv-shows' : '/it/movies';
   return httpGet(base + reqPath).then(function (res) {
-    const dp = extractDataPage(res.body);
-    const props = (dp && dp.props) || {};
-    const cdnUrl = props.cdn_url || '';
-    const rawGenres = Array.isArray(props.genres) ? props.genres : [];
-    const genres = rawGenres
+    var dp = extractDataPage(res.body);
+    var props = (dp && dp.props) || {};
+    var cdnUrl = props.cdn_url || '';
+    var rawGenres = Array.isArray(props.genres) ? props.genres : [];
+    var genres = rawGenres
       .filter(function (g) {
         return g && !g.hidden && g.name;
       })
@@ -310,13 +363,18 @@ function getSection(baseUrl, section) {
 }
 
 function browseGenre(baseUrl, type, genre) {
-  const base = normalizeBaseUrl(baseUrl);
-  const mediaType = type === 'tv' ? 'tv' : 'movie';
-  const g = (genre || '').toString().trim();
+  var base;
+  try {
+    base = normalizeBaseUrl(baseUrl);
+  } catch (e) {
+    return Promise.reject(e);
+  }
+  var mediaType = type === 'tv' ? 'tv' : 'movie';
+  var g = (genre || '').toString().trim();
   if (!g) {
     return Promise.resolve({ baseUrl: base, cdnUrl: '', type: mediaType, genre: '', titles: [] });
   }
-  const target =
+  var target =
     base +
     '/it/browse/genre?g=' +
     encodeURIComponent(g) +
@@ -324,10 +382,10 @@ function browseGenre(baseUrl, type, genre) {
     encodeURIComponent(mediaType);
 
   return httpGet(target).then(function (res) {
-    const dp = extractDataPage(res.body);
-    const props = (dp && dp.props) || {};
-    const cdnUrl = props.cdn_url || '';
-    const rawTitles = Array.isArray(props.titles) ? props.titles : [];
+    var dp = extractDataPage(res.body);
+    var props = (dp && dp.props) || {};
+    var cdnUrl = props.cdn_url || '';
+    var rawTitles = Array.isArray(props.titles) ? props.titles : [];
     return {
       baseUrl: base,
       cdnUrl: cdnUrl,
@@ -341,17 +399,22 @@ function browseGenre(baseUrl, type, genre) {
 }
 
 function search(baseUrl, query) {
-  const base = normalizeBaseUrl(baseUrl);
-  const q = (query || '').toString().trim();
+  var base;
+  try {
+    base = normalizeBaseUrl(baseUrl);
+  } catch (e) {
+    return Promise.reject(e);
+  }
+  var q = (query || '').toString().trim();
   if (!q) {
     return Promise.resolve({ baseUrl: base, cdnUrl: '', titles: [] });
   }
-  const target = base + '/it/search?q=' + encodeURIComponent(q);
+  var target = base + '/it/search?q=' + encodeURIComponent(q);
   return httpGet(target).then(function (res) {
-    const dp = extractDataPage(res.body);
-    const props = (dp && dp.props) || {};
-    const cdnUrl = props.cdn_url || '';
-    const rawTitles = Array.isArray(props.titles) ? props.titles : [];
+    var dp = extractDataPage(res.body);
+    var props = (dp && dp.props) || {};
+    var cdnUrl = props.cdn_url || '';
+    var rawTitles = Array.isArray(props.titles) ? props.titles : [];
     return {
       baseUrl: base,
       cdnUrl: cdnUrl,
@@ -363,25 +426,30 @@ function search(baseUrl, query) {
 }
 
 function getTitle(baseUrl, id, slug, season) {
-  const base = normalizeBaseUrl(baseUrl);
+  var base;
+  try {
+    base = normalizeBaseUrl(baseUrl);
+  } catch (e) {
+    return Promise.reject(e);
+  }
   if (!id) {
     return Promise.reject(new Error('Parametro id mancante'));
   }
-  const slugPart = slug ? '-' + slug : '';
-  const seasonPart = season ? '/season-' + encodeURIComponent(String(season)) : '';
-  const target = base + '/it/titles/' + encodeURIComponent(String(id)) + slugPart + seasonPart;
+  var slugPart = slug ? '-' + slug : '';
+  var seasonPart = season ? '/season-' + encodeURIComponent(String(season)) : '';
+  var target = base + '/it/titles/' + encodeURIComponent(String(id)) + slugPart + seasonPart;
 
   return httpGet(target).then(function (res) {
-    const dp = extractDataPage(res.body);
-    const props = (dp && dp.props) || {};
-    const cdnUrl = props.cdn_url || '';
-    const rawTitle = props.title || {};
-    const rawSeasons = Array.isArray(rawTitle.seasons) ? rawTitle.seasons : [];
+    var dp = extractDataPage(res.body);
+    var props = (dp && dp.props) || {};
+    var cdnUrl = props.cdn_url || '';
+    var rawTitle = props.title || {};
+    var rawSeasons = Array.isArray(rawTitle.seasons) ? rawTitle.seasons : [];
 
-    const dateStr = rawTitle.release_date || rawTitle.last_air_date || '';
-    const yearMatch = String(dateStr).match(/^(\d{4})/);
+    var dateStr = rawTitle.release_date || rawTitle.last_air_date || '';
+    var yearMatch = String(dateStr).match(/^(\d{4})/);
 
-    const title = {
+    var title = {
       id: rawTitle.id || id,
       slug: rawTitle.slug || slug || '',
       name: decodeHtmlEntities(rawTitle.name || ''),
@@ -400,9 +468,9 @@ function getTitle(baseUrl, id, slug, season) {
       })
     };
 
-    let loadedSeason = null;
+    var loadedSeason = null;
     if (props.loadedSeason) {
-      const rawEps = Array.isArray(props.loadedSeason.episodes) ? props.loadedSeason.episodes : [];
+      var rawEps = Array.isArray(props.loadedSeason.episodes) ? props.loadedSeason.episodes : [];
       loadedSeason = {
         number: props.loadedSeason.number,
         episodes: rawEps.map(function (ep) {
@@ -428,29 +496,29 @@ function getTitle(baseUrl, id, slug, season) {
 }
 
 function parseMasterPlaylist(html, embedUrl) {
-  const mpMatch = html.match(/window\.masterPlaylist\s*=\s*\{([\s\S]*?)\};/);
+  var mpMatch = html.match(/window\.masterPlaylist\s*=\s*\{([\s\S]*?)\};/);
   if (!mpMatch) {
     throw new Error('Blocco window.masterPlaylist non trovato nel player');
   }
-  const block = mpMatch[1];
-  const urlMatch = block.match(/url\s*:\s*['"]([^'"]+)['"]/);
-  const tokenMatch = block.match(/['"]?token['"]?\s*:\s*['"]([^'"]+)['"]/);
-  const expiresMatch = block.match(/['"]?expires['"]?\s*:\s*['"]([^'"]+)['"]/);
-  const asnMatch = block.match(/['"]?asn['"]?\s*:\s*['"]([^'"]*)['"]/);
-  const fhdMatch = html.match(/window\.canPlayFHD\s*=\s*(true|false)/);
+  var block = mpMatch[1];
+  var urlMatch = block.match(/url\s*:\s*['"]([^'"]+)['"]/);
+  var tokenMatch = block.match(/['"]?token['"]?\s*:\s*['"]([^'"]+)['"]/);
+  var expiresMatch = block.match(/['"]?expires['"]?\s*:\s*['"]([^'"]+)['"]/);
+  var asnMatch = block.match(/['"]?asn['"]?\s*:\s*['"]([^'"]*)['"]/);
+  var fhdMatch = html.match(/window\.canPlayFHD\s*=\s*(true|false)/);
 
   if (!urlMatch || !tokenMatch || !expiresMatch) {
     throw new Error('Parametri token/expires/url mancanti in window.masterPlaylist');
   }
 
-  const basePlaylistUrl = decodeHtmlEntities(urlMatch[1]);
-  const token = tokenMatch[1];
-  const expires = expiresMatch[1];
-  const asn = asnMatch ? asnMatch[1] : '';
-  const canPlayFHD = fhdMatch ? fhdMatch[1] === 'true' : false;
+  var basePlaylistUrl = decodeHtmlEntities(urlMatch[1]);
+  var token = tokenMatch[1];
+  var expires = expiresMatch[1];
+  var asn = asnMatch ? asnMatch[1] : '';
+  var canPlayFHD = fhdMatch ? fhdMatch[1] === 'true' : false;
 
-  const sep = basePlaylistUrl.indexOf('?') !== -1 ? '&' : '?';
-  let masterUrl =
+  var sep = basePlaylistUrl.indexOf('?') !== -1 ? '&' : '?';
+  var masterUrl =
     basePlaylistUrl +
     sep +
     'token=' +
@@ -465,9 +533,9 @@ function parseMasterPlaylist(html, embedUrl) {
     masterUrl += '&h=1';
   }
 
-  let referer = '';
+  var referer = '';
   try {
-    const parsedEmbed = urlModule.parse(embedUrl || basePlaylistUrl);
+    var parsedEmbed = urlModule.parse(embedUrl || basePlaylistUrl);
     if (parsedEmbed.protocol && parsedEmbed.hostname) {
       referer = parsedEmbed.protocol + '//' + parsedEmbed.hostname + '/';
     }
@@ -481,21 +549,26 @@ function parseMasterPlaylist(html, embedUrl) {
 }
 
 function resolveStream(baseUrl, titleId, episodeId) {
-  const base = normalizeBaseUrl(baseUrl);
+  var base;
+  try {
+    base = normalizeBaseUrl(baseUrl);
+  } catch (e) {
+    return Promise.reject(e);
+  }
   if (!titleId) {
     return Promise.reject(new Error('Parametro titleId mancante'));
   }
-  let iframeEndpoint = base + '/it/iframe/' + encodeURIComponent(String(titleId));
+  var iframeEndpoint = base + '/it/iframe/' + encodeURIComponent(String(titleId));
   if (episodeId) {
     iframeEndpoint += '?episode_id=' + encodeURIComponent(String(episodeId));
   }
 
   return httpGet(iframeEndpoint, { Referer: base + '/' }).then(function (iframeRes) {
-    const srcMatch = iframeRes.body.match(/<iframe[^>]+src="([^"]+)"/i);
+    var srcMatch = iframeRes.body.match(/<iframe[^>]+src="([^"]+)"/i);
     if (!srcMatch) {
       throw new Error('Iframe video non trovato per questo titolo');
     }
-    const embedUrl = decodeHtmlEntities(srcMatch[1]);
+    var embedUrl = decodeHtmlEntities(srcMatch[1]);
     return httpGet(embedUrl, { Referer: base + '/' }).then(function (embedRes) {
       return parseMasterPlaylist(embedRes.body, embedUrl);
     });
@@ -503,12 +576,17 @@ function resolveStream(baseUrl, titleId, episodeId) {
 }
 
 function health(baseUrl) {
-  const base = normalizeBaseUrl(baseUrl);
-  const startedAt = Date.now();
+  var base;
+  try {
+    base = normalizeBaseUrl(baseUrl);
+  } catch (e) {
+    return Promise.reject(e);
+  }
+  var startedAt = Date.now();
   return httpGet(base + '/it').then(function (res) {
-    const dp = extractDataPage(res.body);
-    const props = (dp && dp.props) || {};
-    const sliders = Array.isArray(props.sliders) ? props.sliders : [];
+    var dp = extractDataPage(res.body);
+    var props = (dp && dp.props) || {};
+    var sliders = Array.isArray(props.sliders) ? props.sliders : [];
     return {
       ok: true,
       baseUrl: base,
@@ -519,7 +597,7 @@ function health(baseUrl) {
 }
 
 function resolveDomain(sourceUrl) {
-  const target = (sourceUrl || DOMAIN_SOURCE_URL || '').toString().trim();
+  var target = (sourceUrl || DOMAIN_SOURCE_URL || '').toString().trim();
   if (!target) {
     return Promise.resolve({
       url: '',
@@ -529,7 +607,7 @@ function resolveDomain(sourceUrl) {
     });
   }
 
-  const blockedHosts = [
+  var blockedHosts = [
     'telegram.me',
     't.me',
     'wa.me',
@@ -540,32 +618,32 @@ function resolveDomain(sourceUrl) {
   ];
 
   try {
-    const parsedTarget = urlModule.parse(target);
+    var parsedTarget = urlModule.parse(target);
     if (parsedTarget.hostname) {
-      const targetHost = parsedTarget.hostname.toLowerCase().replace(/^www\./, '');
+      var targetHost = parsedTarget.hostname.toLowerCase().replace(/^www\./, '');
       blockedHosts.push(targetHost);
     }
   } catch (e) {}
 
   return httpGet(target).then(function (res) {
-    const html = res.body || '';
-    const linkRe = /<a\b[^>]*href=["'](https?:\/\/[^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi;
-    const candidates = [];
-    let match;
+    var html = res.body || '';
+    var linkRe = /<a\b[^>]*href=["'](https?:\/\/[^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi;
+    var candidates = [];
+    var match;
 
     while ((match = linkRe.exec(html)) !== null) {
-      const rawHref = decodeHtmlEntities(match[1]);
-      const hostMatch = rawHref.match(/^https?:\/\/([^\/?#]+)/i);
-      const host = hostMatch ? hostMatch[1].toLowerCase() : '';
-      let blocked = false;
-      for (let i = 0; i < blockedHosts.length; i++) {
-        if (host === blockedHosts[i] || host.endsWith('.' + blockedHosts[i])) {
+      var rawHref = decodeHtmlEntities(match[1]);
+      var hostMatch = rawHref.match(/^https?:\/\/([^\/?#]+)/i);
+      var host = hostMatch ? hostMatch[1].toLowerCase() : '';
+      var blocked = false;
+      for (var i = 0; i < blockedHosts.length; i++) {
+        if (host === blockedHosts[i] || strEndsWith(host, '.' + blockedHosts[i])) {
           blocked = true;
           break;
         }
       }
       if (!blocked && host) {
-        const label = decodeHtmlEntities(match[2].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim());
+        var label = decodeHtmlEntities(match[2].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim());
         candidates.push({
           url: normalizeBaseUrl(rawHref),
           label: label
@@ -587,33 +665,38 @@ function resolveDomain(sourceUrl) {
 }
 
 function getPreview(baseUrl, id) {
-  const base = normalizeBaseUrl(baseUrl);
+  var base;
+  try {
+    base = normalizeBaseUrl(baseUrl);
+  } catch (e) {
+    return Promise.reject(e);
+  }
   if (!id) {
     return Promise.reject(new Error('Parametro id mancante'));
   }
-  const target = base + '/api/titles/preview/' + encodeURIComponent(String(id));
+  var target = base + '/api/titles/preview/' + encodeURIComponent(String(id));
   return httpGet(
     target,
     { Accept: 'application/json' },
     0,
     'POST'
   ).then(function (res) {
-    let data;
+    var data;
     try {
       data = JSON.parse(res.body);
     } catch (e) {
       throw new Error('Risposta preview non valida: ' + e.message);
     }
-    const rawGenres = Array.isArray(data.genres) ? data.genres : [];
-    const genres = rawGenres
+    var rawGenres = Array.isArray(data.genres) ? data.genres : [];
+    var genres = rawGenres
       .filter(function (g) {
         return g && !g.hidden && g.name;
       })
       .map(function (g) {
         return decodeHtmlEntities(g.name);
       });
-    const dateStr = data.release_date || data.last_air_date || '';
-    const yearMatch = String(dateStr).match(/^(\d{4})/);
+    var dateStr = data.release_date || data.last_air_date || '';
+    var yearMatch = String(dateStr).match(/^(\d{4})/);
     return {
       id: data.id || id,
       genres: genres,

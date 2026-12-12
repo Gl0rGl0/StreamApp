@@ -1,6 +1,6 @@
 {
   "id": "com.streamapp.webos",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "vendor": "StreamApp",
   "type": "web",
   "main": "index.html",
