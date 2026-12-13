@@ -24,6 +24,7 @@
     currentSeason: null,
     hls: null,
     playerTimeoutId: null,
+    stallTimerId: null,
     osdTimerId: null,
     osdVisible: false,
     trackMenuOpen: null,
@@ -1278,6 +1279,10 @@
       clearTimeout(state.playerTimeoutId);
       state.playerTimeoutId = null;
     }
+    if (state.stallTimerId) {
+      clearInterval(state.stallTimerId);
+      state.stallTimerId = null;
+    }
     if (state.osdTimerId) {
       clearTimeout(state.osdTimerId);
       state.osdTimerId = null;
@@ -1375,18 +1380,37 @@
       }
     }, PLAYER_TIMEOUT_MS);
 
+    var pendingResumeTime = 0;
+
     els.videoEl.onloadedmetadata = function () {
       markStarted();
+      if (pendingResumeTime > 1) {
+        try {
+          els.videoEl.currentTime = pendingResumeTime;
+        } catch (err) {}
+        pendingResumeTime = 0;
+      }
       var p = els.videoEl.play();
       if (p && typeof p.catch === 'function') {
         p.catch(function () {});
       }
     };
-    els.videoEl.onplaying = markStarted;
+    els.videoEl.onplaying = function () {
+      markStarted();
+      els.playerLoading.classList.add('hidden');
+    };
+    els.videoEl.onwaiting = function () {
+      if (started) {
+        els.playerLoading.classList.remove('hidden');
+      }
+    };
     els.videoEl.ontimeupdate = updateOsdProgress;
     els.videoEl.onpause = updateOsdProgress;
     els.videoEl.onplay = updateOsdProgress;
     els.videoEl.onerror = function () {
+      if (!nativeFallbackTried && playNativeFallback(els.videoEl.currentTime)) {
+        return;
+      }
       cleanupPlayerMedia();
       showError(
         'Errore di riproduzione',
@@ -1396,17 +1420,19 @@
     };
 
     var nativeFallbackTried = false;
-    function playNativeFallback() {
+    function playNativeFallback(resumeTime) {
       if (nativeFallbackTried) {
         return false;
       }
       nativeFallbackTried = true;
+      pendingResumeTime = resumeTime && resumeTime > 1 ? resumeTime : 0;
       if (state.hls) {
         try {
           state.hls.destroy();
         } catch (err) {}
         state.hls = null;
       }
+      els.playerLoading.classList.remove('hidden');
       els.videoEl.src = streamUrl;
       if (typeof els.videoEl.load === 'function') {
         els.videoEl.load();
@@ -1421,13 +1447,55 @@
 
     if (window.Hls && window.Hls.isSupported()) {
       var hls = new window.Hls({
-        enableWorker: true,
-        maxBufferLength: 30,
-        maxMaxBufferLength: 60
+        enableWorker: false,
+        maxBufferLength: 15,
+        maxMaxBufferLength: 30,
+        backBufferLength: 10,
+        fragLoadingMaxRetry: 4,
+        manifestLoadingMaxRetry: 3,
+        levelLoadingMaxRetry: 3,
+        startFragPrefetch: true
       });
       state.hls = hls;
       hls.loadSource(streamUrl);
       hls.attachMedia(els.videoEl);
+
+      var networkRetries = 0;
+      var mediaRetries = 0;
+      var lastWatchTime = -1;
+      var stalledTicks = 0;
+      var nudgedStall = false;
+
+      state.stallTimerId = setInterval(function () {
+        if (!started || els.videoEl.paused || els.videoEl.ended) {
+          stalledTicks = 0;
+          return;
+        }
+        var cur = els.videoEl.currentTime || 0;
+        if (Math.abs(cur - lastWatchTime) < 0.05) {
+          stalledTicks++;
+          if (stalledTicks === 3 && !nudgedStall && state.hls) {
+            nudgedStall = true;
+            try {
+              state.hls.startLoad(cur);
+            } catch (err) {}
+          } else if (stalledTicks >= 6) {
+            stalledTicks = 0;
+            if (!playNativeFallback(cur)) {
+              cleanupPlayerMedia();
+              showError(
+                'Riproduzione bloccata',
+                'Il flusso video si è interrotto durante il buffering.',
+                retryFn
+              );
+            }
+          }
+        } else {
+          lastWatchTime = cur;
+          stalledTicks = 0;
+          nudgedStall = false;
+        }
+      }, 2000);
 
       hls.on(window.Hls.Events.MANIFEST_PARSED, function () {
         updateTrackButtons();
@@ -1442,11 +1510,16 @@
 
       hls.on(window.Hls.Events.ERROR, function (event, data) {
         if (data && data.fatal) {
-          if (data.type === window.Hls.ErrorTypes.NETWORK_ERROR) {
+          if (data.type === window.Hls.ErrorTypes.NETWORK_ERROR && networkRetries < 2) {
+            networkRetries++;
             hls.startLoad();
-          } else if (data.type === window.Hls.ErrorTypes.MEDIA_ERROR) {
+          } else if (data.type === window.Hls.ErrorTypes.MEDIA_ERROR && mediaRetries < 2) {
+            mediaRetries++;
+            if (mediaRetries === 2) {
+              hls.swapAudioCodec();
+            }
             hls.recoverMediaError();
-          } else if (!playNativeFallback()) {
+          } else if (!playNativeFallback(els.videoEl.currentTime)) {
             cleanupPlayerMedia();
             showError(
               'Flusso video interrotto',
@@ -1457,7 +1530,7 @@
         }
       });
     } else {
-      playNativeFallback();
+      playNativeFallback(0);
     }
   }
 
