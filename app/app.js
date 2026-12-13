@@ -727,23 +727,27 @@
     renderSlidersInto(els.homeSliders, sliders, 'Nessun contenuto trovato nella home.');
   }
 
-  function loadHome() {
+  function loadHome(deferRenderPromise) {
     showLoading();
     return callService('getHome', { baseUrl: state.baseUrl })
       .then(function (res) {
-        hideLoading();
         if (!state.baseUrl && res.baseUrl) {
           state.baseUrl = res.baseUrl;
           updateDomainDisplay();
         }
         state.homeSliders = res.sliders || [];
-        renderHome(state.homeSliders);
-        if (state.view === 'home') {
-          focusDefaultForView('home');
-        }
+        return Promise.resolve(deferRenderPromise).then(function () {
+          hideLoading();
+          renderHome(state.homeSliders);
+          if (state.view === 'home') {
+            focusDefaultForView('home');
+          }
+        });
       })
       .catch(function (err) {
-        showError('Impossibile caricare la Home', err.message, loadHome);
+        return Promise.resolve(deferRenderPromise).then(function () {
+          showError('Impossibile caricare la Home', err.message, loadHome);
+        });
       });
   }
 
@@ -2237,10 +2241,10 @@
         : Promise.resolve();
 
     if (state.baseUrl) {
-      var homePromise = loadHome();
+      var homePromise = loadHome(introPromise);
       var domainPromise = checkAndSyncDomain(true).then(function (changed) {
         if (changed) {
-          return loadHome();
+          return loadHome(introPromise);
         }
       });
       Promise.all([homePromise, domainPromise, introPromise]).then(function () {
@@ -2249,7 +2253,7 @@
     } else {
       showLoading();
       var initialLoad = checkAndSyncDomain(true).then(function () {
-        return loadHome();
+        return loadHome(introPromise);
       });
       Promise.all([initialLoad, introPromise]).then(function () {
         checkDevModeReminder();

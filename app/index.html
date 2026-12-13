@@ -4,11 +4,33 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=1920, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>StreamApp</title>
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: #050507;
+    }
+    #intro-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background-color: #050507;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+  </style>
   <link rel="stylesheet" href="styles.css" />
   <script src="lib/webOSTV.js"></script>
   <script src="lib/hls.min.js"></script>
 </head>
 <body>
+  <!-- CINEMA INTRO OVERLAY (Hardware-decoded MP4 + inline head CSS) -->
+  <div id="intro-overlay" class="intro-overlay">
+    <video id="intro-video" class="intro-video" src="intro.mp4" autoplay playsinline preload="auto"></video>
+  </div>
+
   <div id="app">
     <!-- Top Navigation Bar -->
     <header id="topbar">
@@ -285,11 +307,6 @@
 
     <!-- TOAST -->
     <div id="toast" class="toast hidden"></div>
-
-    <!-- CINEMA INTRO OVERLAY -->
-    <div id="intro-overlay" class="intro-overlay">
-      <canvas id="intro-canvas"></canvas>
-    </div>
   </div>
 
   <script src="intro.js"></script>
